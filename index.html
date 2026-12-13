@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>O Delton faz sócia</title>
-<meta name="claude:search" content="Jogo curto de comédia romântica em português. Um explicador de matemática gosta de uma jovem em segredo, junta dinheiro com contas certas em dias que se repetem, e gasta tudo em doces para ela. Casa em corte com dois andares, perguntas rápidas, loja de doces e um final embaraçoso em que descobre que tem um sócio.">
+<meta name="claude:search" content="Jogo curto de comédia romântica em português. Um explicador de matemática gosta de uma jovem em segredo, dá aulas à amiga dela durante cinco dias de conversas e pistas, e gasta tudo em doces para ela. Casa em corte com dois andares, uma única conta, loja de doces e um final embaraçoso em que descobre que tem um sócio.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
 <style>
 :root{color-scheme:light;--ink:#1b2a6b;--red:#c9184a;--night:#0d3b3e;--sun:#ffc94d;--line:#d5e2f5}
@@ -108,7 +108,7 @@ function painel(quem,txt,btns=[],extra){
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.repeat||!$('end').hidden)return;const b=document.querySelectorAll('#panel .row button')[+e.key-1];if(b&&!b.disabled)b.click()});
 function hud(){
   $('day').textContent='Dia '+G.day;$('day').hidden=G.scene==='fim';$('cash').textContent=kz(G.cash);
-  const f=G.scene==='fim',v=f?G.dig:Math.min(100,G.day*17);
+  const f=G.scene==='fim',v=f?G.dig:Math.min(100,G.day*20);
   $('mname').textContent=f?'Dignidade':'Vontade';
   $('mval').textContent=f?String(v).replace('-','−')+'%':'';
   $('mbar').style.width=Math.max(0,v)+'%';
@@ -132,53 +132,49 @@ const FOFOCAS=[
 const OLAS=[['…','Abriste a boca. Não saiu nada.'],['Ol…','Saiu meio olá. Ela já ia na cozinha.'],['Sete vezes oito?','Entraste em pânico e fizeste uma conta.'],['Boa noit… tarde!','Ela olhou para o relógio, não para ti.'],['Obrigado!','Agradeceste. Ninguém percebeu o quê.'],['…','Seis dias a treinar ao espelho. Nada.']];
 const fill=s=>s.split('{ele}').join(N.ele);
 
-function conta(){
-  const k=R(0,Math.min(2,G.day-1));let t,r;
-  if(k===0){const a=R(3,9),b=R(3,9);t=`${a} × ${b}`;r=a*b}
-  else if(k===1){const x=R(2,9),a=R(2,5),b=R(1,9);t=`${a}x + ${b} = ${a*x+b}`;r=x}
-  else{const p=[10,20,25,50][R(0,3)],n=R(2,9)*20;t=`${p}% de ${n}`;r=p*n/100}
-  const o=new Set([r]);while(o.size<3){const v=r+[-10,-3,-2,-1,1,2,3,10][R(0,7)];if(v>0)o.add(v)}
-  return{t,r,x:k===1,o:[...o].sort((a,b)=>a-b)};
-}
+/* a história, dia a dia: só o primeiro tem conta */
+const DIAS=[
+  {quadro:'7 × 8',fala:'Professor, só tenho uma dúvida hoje. Quanto é 7 × 8?',conta:56,op:[54,56,58],passa:1},
+  {quadro:'x = ?',fala:'Professor, porque é que olhas tanto para a escada?',passa:1,op:[
+    ['"Que escada?"','Essa por onde a H desce. Já apontaste as horas no caderno.'],
+    ['"Conto os degraus."','São doze. Contaste ontem. E anteontem.']]},
+  {quadro:'Doces',fala:'A H anda a comer tantos doces... O quarto dela parece uma loja.',passa:1,op:[
+    ['"Ela gosta de doces?"','Adora. Há alguém que lhos traz todas as semanas. Não apontes isso, professor.'],
+    ['"Quem lhos dá?"','Um amigo. Muito amigo. Bom, voltamos à matéria?']]},
+  {quadro:'H ?',fala:'Ah, a H perguntou por ti ontem!',op:[
+    ['"O que é que ela disse?"','"Esse ainda cá está?" Queria a sala para ver a novela.'],
+    ['"Perguntou por MIM?"','Sim. Queria saber a que horas te vais embora.']]},
+  {quadro:'Amor',fala:'Professor, escreveste "H" em todas as contas. Até no meu teste.',op:[
+    ['"É uma incógnita."','Para ti, é mesmo. Olha, vai falar com ela.'],
+    ['"H de hipotenusa."','Professor... compra-lhe uma prenda e respira.']]}
+];
+const FIM=['Um dia de aulas, dois anos de silêncio. Amanhã falas com ela.','Doze degraus. Nenhum olá. Amanhã vai ser diferente.','Doces! Ela gosta de doces! Da outra parte já nem te lembras.','Ela sabe que existes. Para ti, isto é praticamente um namoro.','Não aguentas mais. A H tem de saber.'];
 function dia(){
-  G.scene='house';G.hoje=100;G.cash+=100;G.ganho+=100;G.fofT=0;hud();pergunta(1);
-}
-function pergunta(n){
-  const q=conta();G.quadro=q.t;G.sara='flat';G.ele='smile';G.diz='';
-  box.replaceChildren();
-  const bar=el('div','bar'),nivel=el('i');bar.append(nivel);
-  const p=el('p','say');p.append(el('b','',`Sara pergunta (${n} de 3)`),el('span','q',q.x?`${q.t}. Quanto é x?`:`Quanto é ${q.t}?`));
-  let feito=false;
-  const resp=(b,v)=>{
-    if(feito)return;feito=true;const ok=v===q.r;
-    row.querySelectorAll('button').forEach(e=>{e.disabled=true;if(+e.textContent===q.r)e.classList.add('ok')});
-    if(b&&!ok)b.classList.add('no');
-    if(ok){G.cash+=200;G.ganho+=200;G.hoje+=200;G.certas++;G.sara='smile';sfx.moeda();G.diz='+200 Kz'}
-    else{G.sara='sad';G.ele='sad';sfx.erro();G.diz=b?'Ups.':'Hã?'}
-    hud();G.bar=null;
-    depois(.9,()=>n===2?passa():n===3?fimDia():pergunta(n+1));
-  };
-  const row=linha(q.o.map(v=>[String(v),b=>resp(b,v),'num']));
-  box.append(p,bar,row);G.bar=nivel;depois(8,()=>resp(null,null));
+  const d=DIAS[G.day-1];G.scene='house';G.hoje=500;G.fofT=0;G.diz='';G.quadro=d.quadro;G.ele='smile';G.sara='flat';G.timer=null;hud();
+  const segue=()=>d.passa?passa():fimDia();
+  const resposta=(txt,cara)=>{G.sara=cara;G.ele=cara==='smile'?'smile':'open';painel('Sara',txt,[['Continuar',segue]])};
+  painel('Sara',d.fala,d.op.map(o=>d.conta?[String(o),()=>{
+    if(o===d.conta){G.certas++;G.hoje+=200;sfx.moeda();resposta('56! Certo. Vou lembrar-me deste número.','smile')}
+    else{sfx.erro();resposta('São 56, professor. Estavas a olhar para a escada outra vez.','sad')}
+  },'num']:[o[0],()=>{beep(520,.06);resposta(o[1],'flat')}]));
 }
 function passa(){
-  G.quadro='♥';G.pass={x:470};G.fofoca='';G.ele='love';G.diz='';sfx.peito();
+  G.quadro='♥';G.pass={x:470};G.fofoca='';G.ele='love';G.sara='smile';G.diz='';sfx.peito();
   const ir=tenta=>{
     G.timer=null;let msg;
     if(tenta){const o=OLAS[Math.min(G.ola,5)];G.ola++;G.diz=o[0];msg=o[1];G.ele='open'}
-    else{G.diz='';msg=G.day===1?'Calado, como sempre. Já lá vão dois anos.':'Mais um dia em silêncio.';G.ele='sad'}
-    painel(null,msg);depois(2.1,()=>{G.pass=null;G.diz='';pergunta(3)});
+    else{msg=G.day===1?'Calado, como sempre. Já lá vão dois anos.':'Mais um dia em silêncio.';G.ele='sad'}
+    painel(null,msg);depois(2.4,()=>{G.pass=null;G.diz='';fimDia()});
   };
   painel('Coração aos saltos',`A ${N.ela} vai passar pela sala. É agora!`,[['Dizer olá',()=>ir(true)],['Ficar calado',()=>ir(false),'alt']]);
-  depois(4,()=>ir(false));
+  depois(4.5,()=>ir(false));
 }
 function fimDia(){
-  G.quadro='Fim';G.ele='smile';G.sara='smile';G.diz='';G.timer=null;
+  G.quadro='Fim';G.ele='smile';G.sara='smile';G.diz='';G.timer=null;G.cash+=G.hoje;G.ganho+=G.hoje;sfx.moeda();hud();
   const d=G.day,b=[];
-  if(d<6)b.push([d<3?'Dia seguinte':'Aguentar mais um dia',()=>{G.day++;dia()},d<3?'':'alt']);
+  if(d<5)b.push(['Dia seguinte',()=>{G.day++;dia()},d<3?'':'alt']);
   if(d>=3)b.push(['Ceder e comprar doces',loja]);
-  const tx=['Ela nem olhou. Amanhã há mais.','Amanhã vai ser diferente. Não vai.','E se lhe desses doces? Toda a gente gosta de doces.','Sonhaste com rebuçados. Ela sorria.','Já escolheste a cor do laço.',`Não aguentas mais. A ${N.ela} tem de saber.`][Math.min(d,6)-1];
-  painel(`Dia ${d}: ganhaste ${kz(G.hoje)}`,tx,b);
+  painel(`Dia ${d}: ganhaste ${kz(G.hoje)}`,FIM[d-1],b);
 }
 
 /* loja */
@@ -241,7 +237,7 @@ function caiu(){
 }
 function recibo(){
   const s=$('slip');s.replaceChildren(el('h2','','Recibo da sociedade'),el('p','','Delton & Edson, Lda. Obrigado pelo investimento.'));
-  const linhas=[['Dias de explicação',G.day],['Contas certas',G.certas],['Tentativas de dizer olá',G.ola],['Olás ditos',0],[`Vezes que a ${N.ela} falou mal`,G.mal],['Gasto em doces',kz(G.gasto)],['Doces comidos por ti','1, do Edson'],['Uso final da caixa','Calço de porta'],['Quota do Edson','100%'],['Quota do Delton','0%'],['Dignidade',String(G.dig).replace('-','−')+'%']];
+  const linhas=[['Dias de explicação',G.day],['Contas certas',G.certas+' de 1'],['Tentativas de dizer olá',G.ola],['Olás ditos',0],[`Vezes que a ${N.ela} falou mal`,G.mal],['Gasto em doces',kz(G.gasto)],['Doces comidos por ti','1, do Edson'],['Uso final da caixa','Calço de porta'],['Quota do Edson','100%'],['Quota do Delton','0%'],['Dignidade',String(G.dig).replace('-','−')+'%']];
   const d=el('dl');linhas.forEach(([k,v],i)=>{const r=el('div',i===linhas.length-1?'tot':'');r.append(el('dt','',k),el('dd','',v));d.append(r)});
   s.append(d,el('p','','Amanhã há explicação às 15h. A Sara tem teste.'));
   const txt='O Delton faz sócia\n'+linhas.map(l=>l.join(': ')).join('\n');
